@@ -58,10 +58,16 @@ export const customFontToPaths = (
     text: string,
     offsetY: number,
     mode: CustomFontMode,
-) =>
-    mode === 'outline'
-        ? customFontToOutlinePaths(font, text, offsetY)
-        : customFontToCenterlinePaths(font, text, offsetY)
+) => {
+    switch (mode) {
+        case 'outline':
+            return customFontToOutlinePaths(font, text, offsetY)
+        case 'centerline':
+            return customFontToCenterlinePaths(font, text, offsetY)
+        case 'filled':
+            return customFontToFilledPaths(font, text, offsetY)
+    }
+}
 
 const customFontToOutlinePaths = (font: Font, text: string, offsetY: number) => {
     const paths: StrokePoint[][] = []
