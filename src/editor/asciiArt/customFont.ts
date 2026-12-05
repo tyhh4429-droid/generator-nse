@@ -1,7 +1,7 @@
 import type { Font, PathCommand } from 'opentype.js'
 import type { StrokePoint } from '.'
 
-export type CustomFontMode = 'outline' | 'centerline'
+export type CustomFontMode = 'outline' | 'centerline' | 'filled'
 
 export type CustomStrokeFont = {
     key: string
@@ -16,6 +16,7 @@ const lineHeight = 32
 const rasterScale = 2
 const rasterPadding = 3
 const simplifyTolerance = 0.45
+const filledLineSpacing = 1.5
 
 const neighbors = [
     [0, -1],
