@@ -37,6 +37,10 @@ const fileName = ref<string>()
 const source = shallowRef<HTMLCanvasElement>()
 const pixelArtSource = shallowRef<HTMLCanvasElement>()
 type ImageArtMode = 'normal' | 'pixelArt'
+const savedSettings = storageGet(
+    'utilities.imageArt.settings',
+    {},
+) as Partial<ImageArtSettings>
 const mode = ref<ImageArtMode>(
     savedSettings.mode === 'pixelArt' ? 'pixelArt' : 'normal',
 )
@@ -57,11 +61,6 @@ type ImageArtSettings = {
     foreground: ImageArtForeground
     color: ConnectorGuideColor
 }
-
-const savedSettings = storageGet(
-    'utilities.imageArt.settings',
-    {},
-) as Partial<ImageArtSettings>
 
 const getNumber = (value: unknown, fallback: number) =>
     typeof value === 'number' && Number.isFinite(value) ? value : fallback
