@@ -8,6 +8,7 @@ Features added:
 - Image Art Generator:
   + Same goes with the Stroke Text Generator, does not keeps the image after generating.
   + This forked version doesn't crop the empty pixel
+  + Added Pixel Art mode to generate Pixel Art
 
 Unfinished
 
