@@ -241,6 +241,7 @@ const toNote = (groupId: GroupId, stageId: StageId, column: number, beat: number
     connectorPresentation: 'default',
 })
 
+
 const generate = () => {
     if (isGenerating.value) return
     error.value = ''
@@ -266,8 +267,12 @@ const generate = () => {
 
     for (const run of runs.value) {
         const slideId = createSlideId()
-        const bottomBeat = startBeat.value + (art.value.height - 1 - run.endRow) * rowSpacing.value
-        const topBeat = startBeat.value + (art.value.height - run.startRow) * rowSpacing.value
+        const bottomBeat =
+            startBeat.value +
+            (art.value.height - 1 - run.endRow) * rowSpacing.value
+        const topBeat =
+            startBeat.value +
+            (art.value.height - run.startRow) * rowSpacing.value
 
         selected.push(
             ...addNote(transaction, slideId, toNote(groupId, stageId, run.column, bottomBeat)),
@@ -281,11 +286,6 @@ const generate = () => {
         `${selected.length}`,
     )
 
-    const message = interpolateRaw(
-        i18n.value.utilities.imageArt.generated,
-        `${runs.value.length}`,
-        `${selected.length}`,
-    )
     pushState(() => message, transaction.commit(selected))
     switchToolTo('select')
     notify(() => message)
