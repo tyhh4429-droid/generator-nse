@@ -277,9 +277,9 @@ const generate = () => {
 
     const message = interpolateRaw(
         i18n.value.utilities.imageArt.generated,
-        `${runs.value.length}, run.column, topBeat)),
-        )
-    }
+        `${runs.value.length}`,
+        `${selected.length}`,
+    )
 
     const message = interpolateRaw(
         i18n.value.utilities.imageArt.generated,
