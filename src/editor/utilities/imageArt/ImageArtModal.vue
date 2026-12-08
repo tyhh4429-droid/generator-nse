@@ -297,15 +297,15 @@ const generate = () => {
 <template>
     <FormModal :title="i18n.utilities.imageArt.title" @close="$emit('close')" @submit="generate">
         <FileField :label="i18n.utilities.imageArt.image" :value="fileName" @select="loadFile" />
-        <SelectField
-            v-model="mode"
-            label="Image Processing Mode"
-            :options="[
-                ['Normal', 'normal'],
-                ['Pixel Art', 'pixelArt'],
-            ]"
-        />
         <div class="grid grid-cols-2 gap-2">
+            <SelectField
+                v-model="mode"
+                label="Image Processing Mode"
+                :options="[
+                    ['Normal', 'normal'],
+                    ['Pixel Art', 'pixelArt'],
+                ]"
+            />
             <NumberField
                 v-model="startBeat"
                 :label="i18n.utilities.imageArt.startBeat"
