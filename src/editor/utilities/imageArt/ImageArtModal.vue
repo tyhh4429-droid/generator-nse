@@ -300,7 +300,7 @@ const generate = () => {
         <div class="grid grid-cols-2 gap-2">
             <SelectField
                 v-model="mode"
-                label="Image Processing Mode"
+                :label="Image Processing Mode"
                 :options="[
                     ['Normal', 'normal'],
                     ['Pixel Art', 'pixelArt'],
