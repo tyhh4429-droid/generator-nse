@@ -24,6 +24,7 @@ import {
     type BinaryImageArt,
     type ImageArtForeground,
 } from '../../imageArt'
+import { rasterizePixelArt } from '../../imageArt/pixelArt/rasterize'
 import { notify } from '../../notification'
 import { switchToolTo } from '../../tools'
 import { view } from '../../view'
@@ -34,8 +35,17 @@ const emit = defineEmits<{
 
 const fileName = ref<string>()
 const source = shallowRef<HTMLCanvasElement>()
+const pixelArtSource = shallowRef<HTMLCanvasElement>()
+type ImageArtMode = 'normal' | 'pixelArt'
+const mode = ref<ImageArtMode>('normal')
+const activeSource = computed(() =>
+    mode.value === 'pixelArt'
+        ? pixelArtSource.value
+        : source.value,
+)
 
 type ImageArtSettings = {
+    mode: ImageArtMode
     startBeat: number
     left: number
     width: number
@@ -50,6 +60,9 @@ const savedSettings = storageGet(
     'utilities.imageArt.settings',
     {},
 ) as Partial<ImageArtSettings>
+const mode = ref<ImageArtMode>(
+    savedSettings.mode === 'pixelArt' ? 'pixelArt' : 'normal',
+)
 
 const getNumber = (value: unknown, fallback: number) =>
     typeof value === 'number' && Number.isFinite(value) ? value : fallback
@@ -73,7 +86,7 @@ const isLoading = ref(false)
 const isGenerating = ref(false)
 const previewCanvas = ref<HTMLCanvasElement>()
     watch(
-    [startBeat, left, width, rowSpacing, anchorWidth, threshold, foreground, color],
+    [startBeat, left, width, rowSpacing, anchorWidth, threshold, foreground, color, mode],
     () => {
         storageSet('utilities.imageArt.settings', {
             startBeat: startBeat.value,
@@ -84,6 +97,7 @@ const previewCanvas = ref<HTMLCanvasElement>()
             threshold: threshold.value,
             foreground: foreground.value,
             color: color.value,
+            mode: mode.value,
         })
     },
 )
@@ -99,16 +113,24 @@ const runs = computed(() => getVerticalImageArtRuns(art.value))
 const anchorCount = computed(() => runs.value.length * 2)
 
 const refreshArt = () => {
-    if (!source.value) {
+    const currentSource = activeSource.value
+
+    if (!currentSource) {
         art.value = emptyArt()
     } else {
-        art.value = rasterizeImageArt(
-            source.value,
+        const rasterize =
+            mode.value === 'pixelArt'
+                ? rasterizePixelArt
+                : rasterizeImageArt
+
+        art.value = rasterize(
+            currentSource,
             threshold.value,
             foreground.value,
             width.value,
             anchorWidth.value,
         )
+
         error.value = !art.value.count
             ? i18n.value.utilities.imageArt.empty
             : anchorCount.value > MAX_IMAGE_ART_ANCHORS
@@ -117,36 +139,80 @@ const refreshArt = () => {
     }
 
     void nextTick(() => {
-        if (previewCanvas.value) paintImageArtPreview(previewCanvas.value, art.value)
+        if (previewCanvas.value) {
+            paintImageArtPreview(previewCanvas.value, art.value)
+        }
     })
 }
 
-watch([source, threshold, foreground, width, anchorWidth], refreshArt, { immediate: true })
-
+watch(
+    [activeSource, threshold, foreground, width, anchorWidth],
+    refreshArt,
+    { immediate: true },
+)
 const loadFile = async (file: File) => {
     isLoading.value = true
     error.value = ''
 
     try {
         const bitmap = await createImageBitmap(file)
-        const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale))
 
-        const context = canvas.getContext('2d', { willReadFrequently: true })
-        if (!context) throw new Error('Canvas is unavailable')
+        const scale = Math.min(
+            1,
+            1024 / Math.max(bitmap.width, bitmap.height),
+        )
 
-        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        const canvasWidth = Math.max(1, Math.round(bitmap.width * scale))
+        const canvasHeight = Math.max(1, Math.round(bitmap.height * scale))
+
+        const normalCanvas = document.createElement('canvas')
+        normalCanvas.width = canvasWidth
+        normalCanvas.height = canvasHeight
+
+        const normalContext = normalCanvas.getContext('2d', {
+            willReadFrequently: true,
+        })
+
+        if (!normalContext) throw new Error('Canvas is unavailable')
+
+        normalContext.drawImage(
+            bitmap,
+            0,
+            0,
+            canvasWidth,
+            canvasHeight,
+        )
+
+        const pixelCanvas = document.createElement('canvas')
+        pixelCanvas.width = canvasWidth
+        pixelCanvas.height = canvasHeight
+
+        const pixelContext = pixelCanvas.getContext('2d', {
+            willReadFrequently: true,
+        })
+
+        if (!pixelContext) throw new Error('Canvas is unavailable')
+
+        pixelContext.imageSmoothingEnabled = false
+
+        pixelContext.drawImage(
+            bitmap,
+            0,
+            0,
+            canvasWidth,
+            canvasHeight,
+        )
+        
         bitmap.close()
-
         fileName.value = file.name
-        source.value = canvas
+        source.value = normalCanvas
+        pixelArtSource.value = pixelCanvas
     } catch {
         source.value = undefined
         fileName.value = undefined
         art.value = emptyArt()
         error.value = i18n.value.utilities.imageArt.invalid
+        pixelArtSource.value = undefined
     } finally {
         isLoading.value = false
     }
@@ -180,7 +246,7 @@ const generate = () => {
     if (isGenerating.value) return
     error.value = ''
 
-    if (!source.value || !fileName.value) {
+    if (!activeSource.value || !fileName.value) {
         error.value = i18n.value.utilities.imageArt.select
         return
     }
@@ -212,6 +278,12 @@ const generate = () => {
 
     const message = interpolateRaw(
         i18n.value.utilities.imageArt.generated,
+        `${runs.value.length}, run.column, topBeat)),
+        )
+    }
+
+    const message = interpolateRaw(
+        i18n.value.utilities.imageArt.generated,
         `${runs.value.length}`,
         `${selected.length}`,
     )
@@ -226,7 +298,14 @@ const generate = () => {
 <template>
     <FormModal :title="i18n.utilities.imageArt.title" @close="$emit('close')" @submit="generate">
         <FileField :label="i18n.utilities.imageArt.image" :value="fileName" @select="loadFile" />
-
+        <SelectField
+            v-model="mode"
+            label="Image Processing Mode"
+            :options="[
+                ['Normal', 'normal'],
+                ['Pixel Art', 'pixelArt'],
+            ]"
+        />
         <div class="grid grid-cols-2 gap-2">
             <NumberField
                 v-model="startBeat"
