@@ -1,6 +1,6 @@
 # Sonolus Next SEKAI Editor
 
-This is a custom fork of [0x504B0304]( https://github.com/0x504B0304/sekai-editor/)'s fork of [NonSpicyBurritoBurrito Sonolus Next SEKAI Editor]( https://github.com/Next-SEKAI/sonolus-next-sekai-editor)
+This is a custom fork of [0x504B0304]( https://github.com/0x504B0304/sekai-editor/)'s fork of [NonSpicyBurrito Sonolus Next SEKAI Editor]( https://github.com/Next-SEKAI/sonolus-next-sekai-editor)
 
 Features added:
 - Stroke Text Generator:
